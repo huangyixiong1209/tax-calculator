@@ -1,0 +1,561 @@
+<!doctype html><html lang="zh-CN"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>北京咨询服务税费计算器 V7</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: ledger tool. Inputs panel left (sticky on wide screens), results ledger right; stacks on phones. */
+:root{
+  --bg:#f3f5f4; --panel:#ffffff; --fg:#17201d; --muted:#5b6b65; --line:#d9e0dd;
+  --accent:#0f6b5c; --accent-soft:#e2f0ec; --warn:#a24b12; --warn-soft:#fbeee3; --bad:#b3261e;
+  --display:"Space Grotesk","IBM Plex Sans",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1513; --panel:#17201d; --fg:#e4ebe8; --muted:#93a39d; --line:#2b3733;
+  --accent:#5cc4ad; --accent-soft:#16312b; --warn:#f0a868; --warn-soft:#3a2716; --bad:#ff8a80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1513; --panel:#17201d; --fg:#e4ebe8; --muted:#93a39d; --line:#2b3733;
+  --accent:#5cc4ad; --accent-soft:#16312b; --warn:#f0a868; --warn-soft:#3a2716; --bad:#ff8a80; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:20px}
+header h1{font-family:var(--display);font-weight:600;font-size:1.7rem;margin:0;line-height:1.2;text-wrap:balance;letter-spacing:-.01em}
+header p{margin:.35rem 0 0;color:var(--muted);max-width:70ch}
+.layout{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.inputs{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:18px}
+@media (min-width:861px){.inputs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);max-height:calc(100vh - 24px);overflow:auto}}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}
+legend{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin-bottom:6px}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 128px;align-items:center;gap:10px}
+.field label{font-size:.9rem}
+.field label small{display:block;color:var(--muted);font-size:.76rem}
+.sym{font-family:var(--mono);color:var(--accent);font-size:.85em}
+.inp{position:relative}
+.inp input,.inp select{width:100%;font:inherit;font-family:var(--mono);font-size:.92rem;padding:7px 26px 7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);text-align:right}
+.inp select{padding-right:9px;text-align:left}
+.inp .unit{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.8rem;pointer-events:none}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input:disabled{opacity:.6}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:.88rem}
+.check input{margin-top:3px;accent-color:var(--accent)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg.two-seg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg label{padding:8px 6px;font-size:.85rem;cursor:pointer;text-align:center;line-height:1.3}
+.seg label+label{border-left:1px solid var(--line)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--accent-soft);color:var(--accent);font-weight:600}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+details{border-top:1px solid var(--line);padding-top:12px}
+details summary{cursor:pointer;font-size:.85rem;color:var(--accent);font-weight:500}
+details[open] summary{margin-bottom:10px}
+details .grid{display:grid;gap:10px}
+.btn{font:inherit;font-size:.85rem;padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.results{display:grid;gap:20px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tile .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.tile .v{font-family:var(--display);font-size:1.45rem;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}
+.tile .s{font-size:.8rem;color:var(--muted)}
+.tile.primary{border-color:var(--accent);background:var(--accent-soft)}
+.tile.primary .v{color:var(--accent)}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+section.card h2{font-family:var(--display);font-size:1.12rem;font-weight:600;margin:0 0 4px}
+section.card .sub{color:var(--muted);font-size:.85rem;margin:0 0 12px}
+.tbl{overflow-x:auto;margin:0 -4px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td .zh{color:var(--muted);font-size:.82em;margin-left:4px}
+td .f{display:block;color:var(--muted);font-family:var(--mono);font-size:.74rem}
+tr.total td{font-weight:600;border-bottom:0;border-top:2px solid var(--fg)}
+tr.indent td:first-child{padding-left:20px}
+.neg{color:var(--bad)}
+.result-wrap{min-width:0}.inp input[aria-invalid="true"],.inp select[aria-invalid="true"]{border:2px solid var(--bad)}
+#validation{white-space:pre-line;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.pill{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);vertical-align:middle;margin-left:6px}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.alerts{display:grid;gap:8px}
+.alert{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.88rem}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.assume ol{margin:0;padding-left:1.3rem;display:grid;gap:6px;font-size:.88rem;max-width:80ch}
+.assume li b{font-family:var(--mono);color:var(--accent);font-weight:500}
+.note{font-size:.8rem;color:var(--muted);margin:10px 0 0}
+@media (prefers-reduced-motion:no-preference){.tile .v{transition:color .2s}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>北京咨询服务税费计算器 V7</h1>
+  <p>适用于含税咨询服务合同，测算公司利润、顾问净收入及各项税费。默认采用测算方案（合同金额10万元、小规模纳税人公司、退休顾问）。仅供估算，不作为纳税申报依据。</p>
+</header>
+
+<div class="layout">
+<form class="inputs" id="form" autocomplete="off" onsubmit="return false">
+  <fieldset>
+    <legend>合同参数</legend>
+    <div class="field"><label for="R">合同金额 <span class="sym">R</span><small>客户支付的含税金额</small></label><div class="inp"><input id="R" type="number" inputmode="decimal" min="0" step="any" value="100000"><span class="unit">¥</span></div></div>
+    <div class="field"><label for="n">付款期数 <span class="sym">n</span><small>等额分期付款</small></label><div class="inp"><input id="n" type="number" inputmode="numeric" min="1" max="24" step="1" value="2"></div></div>
+    <div class="field"><label for="E">其他费用 <span class="sym">E</span><small>可税前扣除，含印花税</small></label><div class="inp"><input id="E" type="number" inputmode="decimal" min="0" step="any" value="0"><span class="unit">¥</span></div></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>公司税率</legend>
+    <div class="field"><label for="limit">付款公司申报周期<small>2026—2027年起征点</small></label><div class="inp"><select id="limit"><option value="100000">按月（10万）</option><option value="300000">按季（30万）</option></select></div></div>
+    <div class="field"><label for="periods">付款公司计税期数<small>项目销售额均匀归属的实际申报期</small></label><div class="inp"><input id="periods" type="number" min="1" max="24" step="1" value="1"></div></div>
+    <p class="note" style="margin:0">默认全部销售额归属一个月；付款期数不自动等于计税期数。假设没有其他销售额。</p>
+    <div class="field"><label for="v">增值税征收率 <span class="sym">v</span><small>小规模纳税人征收率</small></label><div class="inp"><input id="v" type="number" inputmode="decimal" min="0" step="any" value="1" max="100"><span class="unit">%</span></div></div>
+    <div class="field"><label for="a">付款公司所在地<small>城建税法定税率</small></label><div class="inp"><select id="a"><option value="7">市区（7%）</option><option value="5">县城、镇（5%）</option><option value="1">其他地区（1%）</option></select></div></div><label class="check"><input id="halfCo" type="checkbox" checked>享受六税两费减半优惠</label>
+    <div class="field"><label for="p">目标税前利润率 <span class="sym">p</span><small>以不含税收入为基数</small></label><div class="inp"><input id="p" type="number" inputmode="decimal" step="any" value="15" max="100"><span class="unit">%</span></div></div>
+    <div class="field"><label for="t">企业所得税实际税率 <span class="sym">t</span><small>小型微利: 25% × 20%</small></label><div class="inp"><input id="t" type="number" inputmode="decimal" min="0" step="any" value="5" max="100"><span class="unit">%</span></div></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>顾问费</legend>
+    <label class="check"><input id="auto" type="checkbox" checked> <span>自动计算满足目标利润率的最高顾问费 (<span class="sym">C<sub>max</sub></span>)</span></label>
+    <div class="field"><label for="C">含税顾问费 <span class="sym">C</span><small>含税总额</small></label><div class="inp"><input id="C" type="number" inputmode="decimal" min="0" step="any" value="84123.76"><span class="unit">¥</span></div></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>顾问主体</legend>
+    <div class="seg" role="radiogroup" aria-label="顾问主体类型">
+      <label><input type="radio" name="opt" id="optB" value="B" checked>自然人<br><small>劳务报酬</small></label>
+      <label><input type="radio" name="opt" id="optC" value="C">个体工商户<br><small>经营所得</small></label>
+      <label><input type="radio" name="opt" id="optD" value="D">公司<br><small>企业所得税</small></label>
+    </div>
+  </fieldset>
+
+  <label class="check" id="knownRow"><input id="known" type="checkbox">已知顾问全年其他收入及扣除（启用年度个税估算）</label>
+  <fieldset id="personBox">
+    <legend>顾问个人信息</legend>
+    <div class="seg two-seg" role="radiogroup" aria-label="个人身份">
+      <label><input type="radio" name="who" id="whoR" value="R" checked>已退休<br><small>法定退休金免税</small></label>
+      <label><input type="radio" name="who" id="whoN" value="N">未退休<br><small>有工资或其他收入</small></label>
+    </div>
+    <div class="field"><label for="oth" id="othLbl">本年度其他综合所得收入额<small>法定退休金免税，通常填0</small></label><div class="inp"><input id="oth" type="number" inputmode="decimal" min="0" step="any" value="0"><span class="unit">¥</span></div></div>
+    <div class="field" id="siRow"><label for="si">社保及住房公积金<small>个人承担部分，年度专项扣除</small></label><div class="inp"><input id="si" type="number" inputmode="decimal" min="0" step="any" value="0"><span class="unit">¥</span></div></div>
+    <div class="field"><label for="sad">专项附加扣除<small>年度金额</small></label><div class="inp"><input id="sad" type="number" inputmode="decimal" min="0" step="any" value="0"><span class="unit">¥</span></div></div>
+  </fieldset>
+
+  <fieldset id="coBox">
+    <legend>顾问公司</legend>
+    <label class="check"><input id="dVat" type="checkbox"> <span>开具增值税专用发票并缴纳增值税（否则按普通发票自动判断免税）</span></label>
+    <label class="check"><input id="dDiv" type="checkbox" checked> <span>将全部税后利润作为股息分配给股东</span></label>
+    <div class="field"><label for="divR">股息红利个税税率<small>股息红利所得</small></label><div class="inp"><input id="divR" type="number" inputmode="decimal" min="0" step="any" value="20" max="100"><span class="unit">%</span></div></div>
+    <div class="field"><label for="tD">企业所得税实际税率<small>小型微利: 25% × 20%</small></label><div class="inp"><input id="tD" type="number" inputmode="decimal" min="0" step="any" value="5" max="100"><span class="unit">%</span></div></div>
+    <div class="field"><label for="ED">顾问公司自身费用<small>可税前扣除的成本</small></label><div class="inp"><input id="ED" type="number" inputmode="decimal" min="0" step="any" value="0"><span class="unit">¥</span></div></div>
+  </fieldset>
+
+  <details>
+    <summary>顾问高级参数</summary>
+    <div class="grid">
+      <p class="note" style="margin:0">顾问计税期间（独立于付款公司）</p>
+      <div class="field"><label for="limitB">顾问申报周期<small>自然人附加税费按月测算</small></label><div class="inp"><select id="limitB"><option value="100000">按月（10万）</option><option value="300000">按季（30万）</option></select></div></div>
+      <div class="field"><label for="periodsB">顾问计税期数<small>实际等额归属申报期，默认1期</small></label><div class="inp"><input id="periodsB" type="number" min="1" max="24" step="1" value="1"></div></div>
+      <label class="check"><input id="withVat" type="checkbox" checked>适用2026年11月1日起境内单位代扣自然人增值税规定（咨询服务）</label>
+      <label class="check"><input id="vatPaid" type="checkbox">顾问已自行足额缴纳本项目增值税及附加（避免重复扣缴）</label>
+      <p class="note">自然人增值税征收率手动输入；按次（日）起征点及附加费减免资格须核实。代扣时城建税按付款公司所在地、附加费按月测算。仅适用于同一政策期间的项目。</p>
+      <div class="field"><label for="vB">自然人增值税征收率</label><div class="inp"><input id="vB" type="number" inputmode="decimal" min="0" step="any" value="1" max="100"><span class="unit">%</span></div></div>
+      <div class="field"><label for="aB">顾问所在地<small>城建税法定税率</small></label><div class="inp"><select id="aB"><option value="7">市区（7%）</option><option value="5">县城、镇（5%）</option><option value="1">其他地区（1%）</option></select></div></div><label class="check"><input id="halfB" type="checkbox" checked>享受六税两费减半优惠</label>
+      <div class="field"><label for="ded">年度基本减除费用<small>自然人及个体工商户</small></label><div class="inp"><input id="ded" type="number" inputmode="decimal" min="0" step="any" value="60000"><span class="unit">¥</span></div></div>
+      <label class="check"><input id="cExempt" type="checkbox" checked> <span>个体工商户允许按销售额自动判断免税（普通发票）</span></label>
+      <div class="field"><label for="vC">应税时增值税征收率<small>个体工商户及公司</small></label><div class="inp"><input id="vC" type="number" inputmode="decimal" min="0" step="any" value="1" max="100"><span class="unit">%</span></div></div>
+      <label class="check"><input id="cHalf" type="checkbox" checked> <span>个体工商户享受经营所得个税减半优惠</span></label>
+    </div>
+  </details>
+
+  <button type="button" class="btn" id="reset">恢复默认参数</button>
+</form>
+
+<div class="result-wrap"><div id="validation" class="alert" role="alert" aria-live="polite" hidden></div>
+<div class="results" id="results">
+  <div class="tiles" id="tiles"></div>
+  <div class="alerts" id="alerts"></div>
+
+  <section class="card">
+    <h2>公司利润及税费</h2>
+    <p class="sub">小规模纳税人采用简易计税方法，顾问费不能抵减增值税。</p>
+    <div class="tbl"><table id="tCompany"></table></div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2 id="consTitle">顾问税费</h2>
+      <p class="sub" id="consSub"></p>
+      <div class="tbl"><table id="tCons"></table></div>
+    </section>
+    <section class="card">
+      <h2>顾问主体方案对比</h2>
+      <p class="sub">相同顾问费及付款公司利润，未计入注册及管理成本。</p>
+      <div class="tbl"><table id="tCompare"></table></div>
+    </section>
+  </div>
+
+  <section class="card" id="annualBandCard">
+    <h2>自然人年度综合所得税率及合同金额上限</h2>
+    <p class="sub">根据全年综合所得、基本减除费用及其他扣除自动判断边际税率。3%为年度汇算税率，不是劳务报酬预扣率。</p>
+    <div class="tbl"><table id="tAnnualLimit"></table></div>
+    <p class="note" id="annualNote"></p>
+    <div class="tbl"><table id="tAnnualBands"></table></div>
+    <p class="note">合同上限按目标利润率、自动顾问费、现有其他费用及计税期数反推，考虑付款公司附加税费门槛。全部顾问收入假设在同一自然年度取得。其他综合所得请填写已按税法折算的收入额，不含免税退休金。超过某档上限仅新增部分适用更高边际税率。</p>
+  </section>
+
+  <section class="card" id="whCard">
+    <h2>自然人每期个税 <span class="pill">预扣预缴</span></h2>
+    <p class="sub">公司代扣代缴个税独立于顾问其他年度收入。假设各期为独立合法计税期间；同月连续劳务应合并。汇算退补税仅为本项目估算，假设其他所得税已足额预缴。</p>
+    <div class="tbl"><table id="tWh"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>分期付款计划</h2>
+    <p class="sub">各期金额按总额平均分配，仅用于测算，不代表实际申报日期。</p>
+    <div class="tbl"><table id="tPlan"></table></div>
+  </section>
+
+  <section class="card assume">
+    <h2>测算假设</h2>
+    <p class="sub">依据原测算方案，另行标注的为 <span class="pill warn">补充假设</span>。请向北京税务机关（12366）确认。</p>
+    <ol>
+      <li><b>A1</b> 中国大陆北京市区。公司为小规模纳税人，无员工，开具增值税专用发票，因此即使低于免税起征标准，专票对应收入仍需缴税。</li>
+      <li><b>A2</b> 企业所得税 = t × max(0, P)。假设本项目为公司全年唯一经营活动，会计利润等于应纳税所得额，无以前年度亏损结转。</li>
+      <li><b>A3</b> 不计印花税、工资、社保及付款公司股东分红税。如有印花税，请计入 E。</li>
+      <li><b>A4</b> 自然人（方案B）：默认顾问已退休，法定退休金免税；仅在勾选已知年度信息后估算年度个税；全部报酬在同一自然年度取得。个税计税基础 = 不含税顾问费 × 80% − 基本减除费用；不扣除附加税费。</li>
+      <li><b>A5</b> <span class="pill warn">补充假设</span> 自然人年度个税采用完整综合所得税率表（3.6万元以内3%，其后为10%、20%、25%、30%、35%、45%）。原方案仅涉及3%档。</li>
+      <li><b>A6</b> <span class="pill">模型假设</span> 预扣预缴：每次不含税收入不超过4000元，减除800元；超过4000元，减除20%。本模型按每期独立计算；同一项目连续性收入依法按月合并，不能仅凭拆分付款认定为独立计税次数。</li>
+      <li><b>A7</b> 个体工商户（方案C）：真实注册经营，开具普通发票，符合增值税免税条件，无其他销售收入及成本。免税情形下应纳税所得额 = 顾问费 − 基本减除费用。</li>
+      <li><b>A8</b> <span class="pill warn">补充假设</span> 个体工商户采用完整经营所得税率表（3万元以内5%，其后为10%、20%、30%、35%）。仅对年度应纳税所得额不超过200万元部分的应纳税额减半，假设无其他经营所得或减免。</li>
+      <li><b>A9</b> 付款计划将各项金额等额分期。同一年度内，按月或按节点付款影响现金流，但不改变最终年度个税。</li>
+      <li><b>A12</b> <span class="pill warn">补充假设</span> 在职人员：工资及其他综合所得与顾问费共用6万元基本减除费用及税率档次。本页显示顾问费带来的新增个税（全部所得税额减去其他所得税额），假设工资个税已由雇主预扣。退休人员：法定退休金免税，不计社保扣除。</li>
+      <li><b>A13</b> <span class="pill warn">补充假设</span> 个体工商户：若经营者有综合所得，6万元基本减除费用、专项扣除及专项附加扣除在综合所得中使用，经营所得不重复扣除。公司股息红利个税按20%测算，不受其他收入影响。</li>
+      <li><b>A10</b> <span class="pill warn">补充假设</span> 顾问公司：独立的小型微利企业及小规模纳税人。默认开具普通发票，按实际计税期销售额自动判断免税条件（付款公司不能抵扣进项税）；勾选增值税选项可按专票计税。付款公司不代扣顾问公司所得税。</li>
+      <li><b>A11</b> <span class="pill warn">补充假设</span> 顾问公司利润 = 顾问费 − 增值税 − 附加税费 − 自身费用；企业所得税 = 税率 × 正利润。若分配税后利润（可选），股东按20%缴纳股息红利个税，否则利润留存公司。不向股东支付工资。</li>
+    <li><b>A14</b> 2026—2027年增值税起征点为月10万元、季30万元，达到起征点按全额计税；普通发票免税测算以未收取增值税的价款判断。附加税费免征门槛为月不超过10万元、季不超过30万元的不含税销售额。超过时按教育费附加3%及地方教育附加2%计征，再按所选六税两费优惠减半。城建税根据付款公司和顾问各自所在地选择7%、5%或1%。计税期数独立于付款期数，假设销售额等额归属且无其他销售。</li>
+<li><b>A15</b> 年度利润超过300万元时企业所得税自动按25%测算；未超过时仍使用输入税率，其他资格条件需自行确认。自然人增值税征收率仍手动输入。政策依据：<a href="https://fgk.chinatax.gov.cn/zcfgk/c102416/c5247434/content.html">财政部 税务总局公告2026年第10号</a>；<a href="https://liaoning.chinatax.gov.cn/art/2025/8/29/art_99_152576.html">附加税费说明</a>；<a href="https://fgk.chinatax.gov.cn/zcfgk/c100012/c5213596/content.html">经营所得减半政策</a>。</li><li><b>A16</b> 2026年11月1日起，符合规定的自然人咨询服务由境内付款单位代扣增值税及附加；已自行足额缴纳的不重复扣缴。<a href="https://fgk.chinatax.gov.cn/zcfgk/c102416/c5252181/content.html">财政部 税务总局公告2026年第28号</a>。本版仅修正扣缴及资金流；其他合规事项仍需人工核实。</li></ol>
+  </section>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const IDS=["R","n","E","v","a","p","t","C","vB","aB","ded","vC","tD","ED","divR","oth","si","sad","limit","periods","limitB","periodsB"];
+const CHECKS=["auto","cExempt","cHalf","dVat","dDiv","known","halfCo","halfB","withVat","vatPaid"];
+const DEFAULTS={limit:100000,periods:1,limitB:100000,periodsB:1,R:100000,n:2,E:0,v:1,a:7,p:15,t:5,C:84123.76,vB:1,aB:7,ded:60000,vC:1,tD:5,ED:0,divR:20,oth:0,si:0,sad:0,withVat:true,vatPaid:false,known:false,halfCo:true,halfB:true,auto:true,cExempt:true,cHalf:true,dVat:false,dDiv:true,opt:"B",who:"R"};
+const KEY="bj-consult-tax-v8-zh";
+
+const fmt=x=>{if(typeof x==="string")return x;const s=(Math.abs(x)<0.005?0:x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});return x<-0.005?`<span class="neg">${s}</span>`:s};
+const pct=x=>(x*100).toFixed(2)+"%";
+const num=id=>{const el=$(id);return el.value.trim()===""||el.validity.badInput?NaN:Number(el.value)};
+const counts=new Set(["n","periods","periodsB"]), rates=new Set(["v","t","vB","vC","tD","divR"]);
+const labels={R:"合同金额",n:"付款期数",E:"其他费用",v:"公司增值税征收率",a:"付款公司所在地",p:"目标税前利润率",t:"公司企业所得税率",C:"含税顾问费",vB:"自然人增值税征收率",aB:"顾问所在地",ded:"年度基本减除费用",vC:"个体工商户及顾问公司增值税率",tD:"顾问公司企业所得税率",ED:"顾问公司自身费用",divR:"股息红利个税率",oth:"其他综合所得",si:"社保及住房公积金",sad:"专项附加扣除",limit:"付款公司申报周期",periods:"付款公司计税期数",limitB:"顾问申报周期",periodsB:"顾问计税期数"};
+function validate(s){
+  const errors=[];
+  for(const id of IDS){
+    if(id==="C"&&s.auto)continue;
+    if(!s.known&&["oth","si","sad"].includes(id))continue;
+    const x=s[id];let msg="";
+    if(!Number.isFinite(x))msg="请输入有效数字，不可留空";
+    else if(counts.has(id)&&(!Number.isInteger(x)||x<1||x>24))msg="必须为1至24的整数";
+    else if(rates.has(id)&&(x<0||x>100))msg="必须介于0%和100%之间";
+    else if(id==="p"&&x>100)msg="不得超过100%（允许负值）";
+    else if(["a","aB"].includes(id)&&![1,5,7].includes(x))msg="请选择有效所在地";
+    else if(["limit","limitB"].includes(id)&&![100000,300000].includes(x))msg="请选择有效申报周期";
+    else if(id!=="p"&&x<0)msg="不得为负数";
+    if(msg)errors.push({id,msg:labels[id]+"："+msg});
+  }
+  return errors;
+}
+function checkedState(s){
+  const errors=validate(s);if(errors.length)throw new Error(errors.map(e=>e.msg).join("；"));
+  return {...s,C:s.auto?0:s.C,...(!s.known?{oth:0,si:0,sad:0}:{})};
+}
+function verifyFinite(obj,path=""){
+  for(const [k,v] of Object.entries(obj)){
+    const next=path+"."+k;
+    if(typeof v==="number"&&!Number.isFinite(v)){
+      if(next===".annual.bands.6.cap"||next===".annual.bands.6.fee"||next===".annual.bands.6.contract")continue;
+      throw new Error("计算结果超出数值范围，请检查金额及税率。");
+    }
+    if(v&&typeof v==="object")verifyFinite(v,next);
+  }
+}
+
+// Annual comprehensive income (综合所得) brackets
+const COMP=[[36000,.03,0],[144000,.10,2520],[300000,.20,16920],[420000,.25,31920],[660000,.30,52920],[960000,.35,85920],[Infinity,.45,181920]];
+// Business income (经营所得) brackets
+const BUS=[[30000,.05,0],[90000,.10,1500],[300000,.20,10500],[500000,.30,40500],[Infinity,.35,65500]];
+// Labor remuneration withholding (劳务报酬预扣)
+const WH=[[20000,.20,0],[50000,.30,2000],[Infinity,.40,7000]];
+const bracket=(tbl,x)=>{if(x<=0)return{tax:0,r:0,q:0};for(const [cap,r,q] of tbl){if(x<=cap)return{tax:Math.max(0,x*r-q),r,q}}};
+
+// 计税期独立于付款次数。普通发票免税时价款不含VAT，达到起征点则全额计税。
+const periodCount=x=>Math.min(24,Math.max(1,Math.round(Number(x)||1)));
+const surcharge=(sales,periods,limit,base,half)=> (base+(sales/periods>limit?0.05:0))*(half?0.5:1);
+// 年度顾问费上限及对应合同金额；按分段附加税率反推。
+function annualLimits(s,r,baseOther){
+  const factor=(1+s.vB/100)/0.8;
+  const boundary=r.limit*r.periods;
+  const k1=1-r.p-r.v*s.a/100*(s.halfCo?0.5:1), k2=k1-r.v*0.05*(s.halfCo?0.5:1);
+  const contractMax=fee=>{
+    if(fee===null||k1<=0||k2<=0)return null;
+    const low=Math.min(boundary,(fee+r.E)/k1);
+    const high=(fee+r.E)/k2;
+    return Math.max(0,low,high>boundary?high:0)*(1+r.v);
+  };
+  const limitFor=cap=>{
+    if(baseOther>cap)return {fee:null,contract:null};
+    const fee=(cap-baseOther)*factor;
+    return {fee,contract:contractMax(fee)};
+  };
+  return {zero:limitFor(0),three:limitFor(36000),bands:COMP.map(([cap,rate,q])=>({cap,rate,q,...(Number.isFinite(cap)?limitFor(cap):{fee:Infinity,contract:Infinity})}))};
+}
+function compute(s){
+  s=checkedState(s);
+  const r=computeRaw(s);verifyFinite(r);return r;
+}
+function computeRaw(s){
+  const {R,E}=s, v=s.v/100,p=s.p/100,n=periodCount(s.n);
+  const periods=periodCount(s.periods), periodsB=periodCount(s.periodsB), limit=s.limit===300000?300000:100000, limitB=s.limitB===300000?300000:100000;
+  const S=R/(1+v), V=S*v, a=surcharge(S,periods,limit,s.a/100,s.halfCo), A=V*a;
+  const Ptarget=S*p, Cmax=S*(1-p)-A-E;
+  const C=s.auto?Math.max(0,Cmax):Math.max(0,s.C);
+  const P=S-C-A-E, margin=S?P/S:0, t=P>3000000?0.25:s.t/100, CIT=t*Math.max(0,P), Pnet=P-CIT, Tco=V+A+CIT;
+
+  // Option B
+  const vB=s.vB/100,aB=s.aB/100;
+  const SB=C/(1+vB), VB=C-SB, aPerson=surcharge(SB,periodsB,s.withVat?100000:limitB,s.withVat&&!s.vatPaid?s.a/100:aB,s.halfB), AB=VB*aPerson;
+  const si=s.who==="N"?s.si:0;
+  const baseOther=s.oth-s.ded-si-s.sad;               // taxable comprehensive income without this fee
+  const I0=Math.max(0,baseOther), T0=bracket(COMP,I0).tax;
+  const IB=Math.max(0,baseOther+0.8*SB), bB=bracket(COMP,IB), TB=bB.tax-T0; // extra IIT caused by the fee
+  const NB=C-VB-AB-TB;
+  const per=C/n, perEx=per/(1+vB);
+  const whBase=perEx<=4000?Math.max(0,perEx-800):perEx*0.8;
+  const w=bracket(WH,whBase);
+  const Wtot=w.tax*n;
+
+  // Option C
+  const exemptC=s.cExempt && C/periodsB<limitB;
+  const vC=exemptC?0:s.vC/100;
+  const VC=C-C/(1+vC), aC=surcharge(C-VC,periodsB,limitB,aB,s.halfB), AC=VC*aC;
+  const hasComp=s.oth>0;
+  const dedC=hasComp?0:s.ded+si+s.sad;                // deductions go to wages when the person has comprehensive income
+  const IC=Math.max(0,C-VC-AC-dedC), bC=bracket(BUS,IC);
+  const reliefC=s.cHalf?0.5*bracket(BUS,Math.min(IC,2000000)).tax:0;
+  const TC=bC.tax-reliefC;
+  const NC=C-VC-AC-TC;
+
+  // Company consultant
+  const exemptD=!s.dVat && C/periodsB<limitB;
+  const vD=exemptD?0:s.vC/100;
+  const VD=C-C/(1+vD), aD=surcharge(C-VD,periodsB,limitB,aB,s.halfB), AD=VD*aD, PD=C-VD-AD-s.ED, tD=PD>3000000?0.25:s.tD/100, CITD=tD*Math.max(0,PD), PDnet=PD-CITD;
+  const DIV=s.dDiv?Math.max(0,PDnet)*s.divR/100:0, ND=s.dDiv?PDnet-DIV:PDnet;
+
+  const withheldVAT=s.withVat&&!s.vatPaid?VB:0, withheldAdd=s.withVat&&!s.vatPaid?AB:0;
+  const withheldTotal=Wtot+withheldVAT+withheldAdd, cash=C-withheldTotal;
+  const remitted=Tco+(s.opt==="B"?withheldTotal:0);
+  const annual=annualLimits(s,{v,p,limit,periods,E},baseOther);
+  return {known:s.known,cash,withheldVAT,withheldAdd,withheldTotal,remitted,annual,R,E,v,a,p,t,n,periods,periodsB,limit,limitB,S,V,A,Ptarget,Cmax,C,P,margin,CIT,Pnet,Tco,
+    B:{a:aPerson,V:VB,A:AB,S:SB,I:IB,I0,T0,Tall:bB.tax,r:bB.r,q:bB.q,T:TB,N:NB,tax:VB+AB+TB},
+    WH:{per,perEx,base:whBase,r:w.r,q:w.q,each:w.tax,total:Wtot,refund:Wtot-TB},
+    Cc:{exempt:exemptC,a:aC,relief:reliefC,dedC,V:VC,A:AC,I:IC,r:bC.r,q:bC.q,raw:bC.tax,T:TC,N:NC,tax:VC+AC+TC},
+    D:{exempt:exemptD,a:aD,t:tD,V:VD,A:AD,P:PD,CIT:CITD,Pnet:PDnet,DIV:DIV,T:CITD+DIV,N:ND,tax:VD+AD+CITD+DIV}};
+}
+
+const row=(label,val,o={})=>`<tr class="${o.cls||""}"><td>${label}${o.zh?`<span class="zh">${o.zh}</span>`:""}${o.f?`<span class="f">${o.f}</span>`:""}</td><td class="n">${typeof val==="string"?val:fmt(val)}</td></tr>`;
+
+
+function render(){
+  const s=readState();
+  // Keep input controls usable even when another field is invalid.
+  $("C").disabled=s.auto;
+  $("coBox").hidden=s.opt!=="D"; $("knownRow").hidden=s.opt==="D"; $("personBox").hidden=s.opt==="D"||!s.known;
+  $("siRow").hidden=s.who!=="N";
+  const errors=validate(s);
+  IDS.forEach(id=>{$(id).removeAttribute("aria-invalid");$(id).setCustomValidity("")});
+  for(const e of errors){$(e.id).setAttribute("aria-invalid","true");$(e.id).setCustomValidity(e.msg)}
+  const fail=msg=>{$("results").hidden=true;$("validation").hidden=false;$("validation").textContent="暂无法计算，请修正以下问题（隐藏参数可在对应顾问主体或高级参数中修改，亦可恢复默认参数）：\n"+msg;};
+  if(errors.length){fail(errors.map(e=>e.msg).join("\n"));return;}
+  try{
+    renderValid(s);
+    $("validation").hidden=true;$("validation").textContent="";$("results").hidden=false;
+    save({...s,C:Number($("C").value),...(!s.known?{oth:Number.isFinite(s.oth)&&s.oth>=0?s.oth:0,si:Number.isFinite(s.si)&&s.si>=0?s.si:0,sad:Number.isFinite(s.sad)&&s.sad>=0?s.sad:0}:{})});
+  }catch(e){console.error(e);fail("计算异常："+(e instanceof Error?e.message:String(e)));}
+}
+function renderValid(s){
+  $("C").disabled=s.auto;
+  $("coBox").hidden=s.opt!=="D"; $("knownRow").hidden=s.opt==="D"; $("personBox").hidden=s.opt==="D"||!s.known;
+  $("siRow").hidden=s.who!=="N";
+  $("othLbl").innerHTML=s.who==="N"?'工资薪金及其他综合所得<small>年度收入额（按税法折算，扣除基本费用前）</small>':'本年度其他综合所得收入额<small>法定退休金免税，通常填0</small>';
+  const r=compute(s);
+  if(s.auto)$("C").value=r.C.toFixed(2);
+  const opt=s.opt, O=opt==="B"?r.B:opt==="C"?r.Cc:r.D;
+  const NAME={B:"自然人",C:"个体工商户",D:"公司"};
+  $("whCard").hidden=opt!=="B";
+  $("annualBandCard").hidden=opt!=="B";
+  const unknown="无法确定（缺少年度信息）";
+  const lim=r.annual, showLimit=x=>x===null?"不适用":x===Infinity?"无上限":fmt(x);
+  $("tAnnualLimit").innerHTML=`<thead><tr><th>项目</th><th class="n">结果</th></tr></thead><tbody>`+
+    row("当前年度边际个税税率",r.B.I>0?pct(r.B.r):"0%（无需缴税）")+
+    row("年度综合所得应纳税所得额",r.B.I)+
+    row("年度综合所得个税总额（含其他所得）",r.B.Tall)+
+    row("本项目新增年度个税",r.B.T)+
+    row("免缴个税的年度含税顾问费上限",showLimit(lim.zero.fee))+
+    row("免缴个税对应合同金额上限",showLimit(lim.zero.contract))+
+    row("不超过3%档的年度含税顾问费上限",showLimit(lim.three.fee),{f:"(36,000 + 基本减除费用 + 其他扣除 − 其他综合所得收入额) × (1 + 顾问增值税率) / 80%"})+
+    row("不超过3%档的客户合同金额上限",showLimit(lim.three.contract),{cls:"total"})+`</tbody>`;
+  $("annualNote").textContent=lim.three.fee===null?"其他综合所得已超过3%档，无法通过本项目进入该档。":r.B.I>36000?"当前已超过3%档；超出36,000元的应纳税所得额按更高边际税率分段计税。":r.B.I===0?"当前无需缴纳年度个税。":"当前适用3%年度边际税率。";
+  if(!s.auto)$("annualNote").textContent+=" 当前为手动顾问费模式；合同金额上限仅表示自动顾问费及目标利润率条件下的参考值。";
+  if(lim.three.fee!==null && lim.three.contract===null)$("annualNote").textContent+=" 当前利润率及税费参数无法反推有限合同上限。";
+  $("tAnnualBands").innerHTML=`<thead><tr><th>年度边际税率</th><th class="n">应纳税所得额上限</th><th class="n">速算扣除数</th><th class="n">含税顾问费上限</th><th class="n">合同金额上限</th></tr></thead><tbody>`+
+    lim.bands.map(b=>`<tr><td>${pct(b.rate)}${r.B.r===b.rate?"（当前）":""}</td><td class="n">${showLimit(b.cap)}</td><td class="n">${fmt(b.q)}</td><td class="n">${showLimit(b.fee)}</td><td class="n">${showLimit(b.contract)}</td></tr>`).join("")+`</tbody>`;
+
+
+  if(!s.known){$("tAnnualLimit").innerHTML=row("年度个税及金额上限",unknown); $("tAnnualBands").innerHTML=""; $("annualNote").textContent="勾选已知全年收入及扣除后才进行估算；不影响公司代扣代缴。";}
+  const combined=r.Tco+O.tax;
+  $("tiles").innerHTML=[
+    ["公司税后利润",fmt(r.Pnet),`税前 ${fmt(r.P)} · 利润率 ${pct(r.margin)}`,true],
+    [opt==="D"&&!s.dDiv?"顾问公司留存利润":"顾问净收入",!s.known&&opt!=="D"?unknown:fmt(O.N),`${NAME[opt]} · 含税顾问费 ${fmt(r.C)}`,true],
+    ["公司税费合计",fmt(r.Tco),"增值税 + 附加税费 + 企业所得税"],
+    ["顾问税费",!s.known&&opt!=="D"?unknown:fmt(O.tax),opt==="B"?"增值税 + 附加税费 + 年度个税":opt==="C"?"增值税 + 附加税费 + 经营所得个税":"增值税 + 附加税费 + 企业所得税"+(s.dDiv?" + 股息红利个税":"")],
+    ["双方税费合计",!s.known&&opt!=="D"?unknown:fmt(combined),!s.known&&opt!=="D"?"年度税费待确定":`${pct(r.R?combined/r.R:0)} 占合同金额`]
+  ].map(([k,v,sub,pr])=>`<div class="tile${pr?" primary":""}"><div class="k">${k}</div><div class="v">${v===unknown?v:"¥"+v}</div><div class="s">${sub}</div></div>`).join("");
+
+  const al=[];
+  if(opt==="B"&&s.withVat)al.push("适用自然人增值税扣缴新规：请确认纳税义务发生日期、是否已自行缴税、实际按次（日）销售额及附加费免征资格。代扣税费不增加公司成本。");
+  if(r.S/r.periods>r.limit)al.push("付款公司单期不含税销售额超过附加税费免征门槛，自动加计教育费附加及地方教育附加（按所选减免资格计算）。");
+  if(s.cExempt&&!r.Cc.exempt)al.push("个体工商户单期销售额达到增值税起征点，自动取消普通发票免税测算。");
+  if(!s.dVat&&!r.D.exempt)al.push("顾问公司单期销售额达到增值税起征点，普通发票也按应税测算。");
+  if(r.P>3000000||r.D.P>3000000)al.push("相应公司年度利润超过300万元，按普通企业所得税25%测算。其他小型微利企业资格仍需核实。");
+  if(r.S>5000000||r.C>5000000)al.push("销售额可能超过小规模纳税人标准，本模型不自动转换一般纳税人计税方法，结果仅供参考。");
+  if(r.Cmax<0)al.push("无法达到目标利润率：当前参数下 C<sub>max</sub> 为负值，自动计算时顾问费设为0。");
+  if(!s.auto&&r.C>r.Cmax+0.005)al.push(`顾问费超过 C<sub>max</sub>（¥${fmt(r.Cmax)}），实际利润率 ${pct(r.margin)} 低于目标 ${pct(r.p)}。`);
+  if(r.P<0)al.push("项目亏损，仍需缴纳增值税及附加税费；本模型企业所得税为0。");
+  $("alerts").innerHTML=al.map(x=>`<div class="alert">${x}</div>`).join("");
+
+  const mPill=r.margin+1e-9<r.p?`<span class="pill warn">低于目标 ${pct(r.p)}</span>`:`<span class="pill">达到目标</span>`;
+  $("tCompany").innerHTML=`<thead><tr><th>项目</th><th class="n">人民币（元）</th></tr></thead><tbody>`+
+    row("客户付款",r.R,{f:"R"})+
+    row("不含税营业收入",r.S,{f:"S = R / (1 + v)"})+
+    row("含税顾问费",r.C,{f:s.auto?"C = Cmax = S(1 − p) − A − E":"C（手动输入）"})+
+    row("其他费用",r.E,{f:"E"})+
+    row("目标税前利润",r.Ptarget,{f:"S × p"})+
+    row("税前利润 "+mPill,r.P,{f:`P = S − C − A − E · 利润率 ${pct(r.margin)}`})+
+    row("税后利润",r.Pnet,{f:"P − 企业所得税"})+
+    `<tr><th colspan="2" style="padding-top:16px">公司税费明细</th></tr>`+
+    row("增值税",r.V,{f:"V = S × v",cls:"indent"})+
+    row("城建税",r.V*s.a/100*(s.halfCo?0.5:1),{cls:"indent"})+
+    row("教育费附加",r.S/r.periods>r.limit?r.V*0.03*(s.halfCo?0.5:1):0,{cls:"indent"})+
+    row("地方教育附加",r.S/r.periods>r.limit?r.V*0.02*(s.halfCo?0.5:1):0,{cls:"indent"})+
+    row("增值税附加税费（小计）",r.A,{f:`A = V × ${pct(r.a)}`,cls:"indent"})+
+    row("企业所得税",r.CIT,{f:`${pct(r.t)} × max(0, P)`,cls:"indent"})+
+    row("公司自身税费合计",r.Tco,{cls:"total"})+ (opt==="B"?row("代扣顾问税费合计（非公司成本）",r.withheldTotal)+row("公司向税务机关缴纳合计",r.remitted,{cls:"total"}):"")+`</tbody>`;
+
+  if(opt==="B"){
+    $("consTitle").innerHTML='顾问税费：自然人 <span class="pill">劳务报酬</span>';
+    $("consSub").textContent="独立劳务报酬，纳入年度综合所得。";
+    $("tCons").innerHTML=`<thead><tr><th>项目</th><th class="n">人民币（元）</th></tr></thead><tbody>`+
+      row("含税顾问费",r.C,{f:"C"})+
+      row("不含税顾问费",r.B.S,{f:"C / (1 + v)"})+
+      row("增值税",r.B.V,{f:"C × v / (1 + v)",cls:"indent"})+
+      row("附加税费",r.B.A,{f:"增值税 × a",cls:"indent"})+
+      (r.B.I0>0||s.oth>0?row("仅其他收入对应的个税",r.B.T0,{f:`应纳税所得额 ${fmt(r.B.I0)}`,cls:"indent"}):"")+
+      row("综合所得应纳税所得额",r.B.I,{f:`其他收入 + 80% × S_B − ${s.ded.toLocaleString("en-US")}${s.who==="N"?" − 专项扣除":""} − 专项附加扣除`,cls:"indent"})+
+      row(r.B.T0>0?"本项目新增年度个税":"最终年度个税",r.B.T,{f:r.B.I>0?`I × ${(r.B.r*100).toFixed(0)}% − ${r.B.q.toLocaleString("en-US")}${r.B.T0>0?" − 其他收入对应个税":""}`:"无需缴税",cls:"indent"})+
+      row("顾问税费合计",r.B.tax)+
+      row("净收入",r.B.N,{cls:"total"})+
+      row("付款时预扣个税",r.WH.total,{f:"见预扣预缴表"})+
+      row(r.WH.refund>=0?"汇算应退税额":"汇算应补税额",Math.abs(r.WH.refund),{f:"预扣个税 − 最终个税"})+`</tbody>`;
+  }else if(opt==="D"){
+    $("consTitle").innerHTML='顾问税费：公司 <span class="pill">小型微利企业</span>';
+    $("consSub").textContent="顾问自有小型公司，股东收入为税后分红。";
+    $("tCons").innerHTML=`<thead><tr><th>项目</th><th class="n">人民币（元）</th></tr></thead><tbody>`+
+      row("含税顾问费",r.C,{f:"C"})+
+      row("增值税",r.D.V,{f:r.D.exempt?"普通发票，未达起征点":"C × v / (1 + v)",cls:"indent"})+
+      row("附加税费",r.D.A,{f:r.D.exempt?"免税":`增值税 × ${pct(r.D.a)}`,cls:"indent"})+
+      row("顾问公司自身费用",s.ED,{cls:"indent"})+
+      row("顾问公司税前利润",r.D.P,{f:"C − 增值税 − A − 费用"})+
+      row("企业所得税",r.D.CIT,{f:`${pct(r.D.t)} × max(0, 利润)`,cls:"indent"})+
+      row("公司税后利润",r.D.Pnet)+
+      row("股息红利个税",r.D.DIV,{f:s.dDiv?`${s.divR}% × 税后利润`:"利润留存公司",cls:"indent"})+
+      row("顾问税费合计",r.D.tax)+
+      row(s.dDiv?"股东净收入":"公司留存净利润",r.D.N,{cls:"total"})+`</tbody>`;
+  }else{
+    $("consTitle").innerHTML='顾问税费：个体工商户 <span class="pill">个体工商户</span>';
+    $("consSub").textContent="注册个体工商户，按经营所得计税。";
+    $("tCons").innerHTML=`<thead><tr><th>项目</th><th class="n">人民币（元）</th></tr></thead><tbody>`+
+      row("含税顾问费",r.C,{f:"C"})+
+      row("增值税",r.Cc.V,{f:r.Cc.exempt?"免税":"C × v / (1 + v)",cls:"indent"})+
+      row("附加税费",r.Cc.A,{f:r.Cc.exempt?"免税":`增值税 × ${pct(r.Cc.a)}`,cls:"indent"})+
+      row("个税应纳税所得额",r.Cc.I,{f:r.Cc.dedC?`max(0, C − 增值税 − A − ${r.Cc.dedC.toLocaleString("en-US")})`:"C − 增值税 − A（扣除已用于其他所得）",cls:"indent"})+
+      row("经营所得个税",r.Cc.T,{f:r.Cc.I>0?`(I × ${(r.Cc.r*100).toFixed(0)}% − ${r.Cc.q.toLocaleString("en-US")})${s.cHalf?` − 减免 ${fmt(r.Cc.relief)}`:""}`:"无需缴税",cls:"indent"})+
+      row("顾问税费合计",r.Cc.tax)+
+      row("净收入",r.Cc.N,{cls:"total"})+`</tbody>`;
+  }
+
+  if(!s.known&&opt!=="D") {const X=opt==="B"?r.B:r.Cc; $("tCons").innerHTML=`<thead><tr><th>项目</th><th class="n">人民币（元）</th></tr></thead><tbody>`+row("含税顾问费",r.C)+row("增值税",X.V)+row("附加税费",X.A,{f:`增值税 × ${pct(X.a)}`})+row("年度个税",unknown)+row("最终净收入",unknown)+ (opt==="B"?row("公司代扣个税",r.WH.total)+row("公司代扣顾问增值税",r.withheldVAT)+row("公司代扣顾问附加税费",r.withheldAdd)+row("公司代扣税费合计",r.withheldTotal)+row("公司实际支付顾问（扣除公司代扣税费）",r.cash):"")+`</tbody>`;}
+  const cmp=(l,b,c,d)=>`<tr><td>${l}</td><td class="n">${fmt(b)}</td><td class="n">${fmt(c)}</td><td class="n">${fmt(d)}</td></tr>`;
+  $("tCompare").innerHTML=`<thead><tr><th>项目</th><th class="n">自然人</th><th class="n">个体工商户</th><th class="n">公司</th></tr></thead><tbody>`+
+    cmp("付款公司税费",r.Tco,r.Tco,r.Tco)+cmp("顾问增值税",r.B.V,r.Cc.V,r.D.V)+cmp("顾问附加税费",r.B.A,r.Cc.A,r.D.A)+
+    cmp("所得税（个人／企业）",s.known?r.B.T:unknown,s.known?r.Cc.T:unknown,r.D.CIT)+cmp("股息红利个税",0,0,r.D.DIV)+cmp("顾问净收入",s.known?r.B.N:unknown,s.known?r.Cc.N:unknown,r.D.N)+
+    cmp("付款公司税后利润",r.Pnet,r.Pnet,r.Pnet)+
+    `<tr class="total"><td>双方税费合计</td><td class="n">${fmt(s.known?r.Tco+r.B.tax:unknown)}</td><td class="n">${fmt(s.known?r.Tco+r.Cc.tax:unknown)}</td><td class="n">${fmt(r.Tco+r.D.tax)}</td></tr></tbody>`;
+  const best=[["自然人",r.B.N],["个体工商户",r.Cc.N],["公司",r.D.N]].sort((x,y)=>y[1]-x[1]);
+  const cn=$("tCompare").parentNode.nextElementSibling;
+  const msg=!s.known?"缺少个人年度收入信息，暂不比较最终净收入。":!s.dDiv?"顾问公司留存利润不等于个人可支配收入，不作净收入排名。":`${best[0][0]}方案净额最高，比${best[1][0]}方案多 ¥${fmt(best[0][1]-best[1][1])}（未计管理成本）。`;
+  if(cn&&cn.classList.contains("note"))cn.innerHTML=msg;else $("tCompare").parentNode.insertAdjacentHTML("afterend",`<p class="note">${msg}</p>`);
+
+  const w=r.WH;
+  $("tWh").innerHTML=`<thead><tr><th>项目</th><th class="n">人民币（元）</th></tr></thead><tbody>`+
+    row("每期含税顾问费",w.per,{f:`C / ${r.n}`})+
+    row("每期不含税顾问费",w.perEx,{f:"÷ (1 + v)"})+
+    row("预扣预缴应纳税所得额",w.base,{f:w.perEx<=4000?"收入 − 800":"80% × 不含税收入"})+
+    row("预扣率／速算扣除数",w.base>0?`${(w.r*100).toFixed(0)}% / ${w.q.toLocaleString("en-US")}`:"—")+
+    row("每期预扣个税",w.each,{f:"计税基础 × 预扣率 − 速算扣除数"})+
+    row(`预扣个税合计（${r.n}期）`,w.total,{cls:"total"})+
+    row("公司代扣顾问增值税",r.withheldVAT)+row("公司代扣顾问附加税费",r.withheldAdd)+row("公司代扣税费合计",r.withheldTotal)+row("公司实际支付顾问（扣除公司代扣税费）",r.cash)+
+    row("最终年度个税（本项目新增）",s.known?r.B.T:unknown)+
+    row(s.known?(w.refund>=0?"预计本项目退税":"预计本项目补税"):"预计汇算退补税",s.known?Math.abs(w.refund):unknown)+`</tbody>`;
+
+  const k=r.n, cols=k<=6?Array.from({length:k},(_,i)=>`#${i+1}`):null;
+  const items=[["客户回款",r.R],["公司增值税",r.V],["公司附加税费",r.A],["含税顾问费",r.C],["其他费用",r.E],["税前利润",r.P],["企业所得税分摊",r.CIT],["税后利润",r.Pnet]];
+  if(opt==="B")items.push(["公司代扣代缴顾问个税",r.WH.total],["公司代扣顾问增值税",r.withheldVAT],["公司代扣顾问附加税费",r.withheldAdd],["公司代扣税费合计",r.withheldTotal],["公司向税务机关缴纳合计",r.remitted],["实际支付顾问（扣除公司代扣税费）",r.cash]);
+  if(cols){
+    $("tPlan").innerHTML=`<thead><tr><th>项目</th>${cols.map(c=>`<th class="n">${c}</th>`).join("")}</tr></thead><tbody>`+
+      items.map(([l,x])=>`<tr><td>${l}</td>${cols.map(()=>`<td class="n">${fmt(x/k)}</td>`).join("")}</tr>`).join("")+`</tbody>`;
+  }else{
+    $("tPlan").innerHTML=`<thead><tr><th>项目</th><th class="n">每期（共${k}期）</th><th class="n">合计</th></tr></thead><tbody>`+
+      items.map(([l,x])=>`<tr><td>${l}</td><td class="n">${fmt(x/k)}</td><td class="n">${fmt(x)}</td></tr>`).join("")+`</tbody>`;
+  }
+}
+
+function readState(){
+  const s={};IDS.forEach(id=>s[id]=num(id));CHECKS.forEach(id=>s[id]=$(id).checked);
+  s.opt=$("optC").checked?"C":$("optD").checked?"D":"B";s.who=$("whoN").checked?"N":"R";return s;
+}
+function apply(s){
+  IDS.forEach(id=>{if(s[id]!==undefined)$(id).value=s[id]});
+  CHECKS.forEach(id=>{if(s[id]!==undefined)$(id).checked=s[id]});
+  ({C:$("optC"),D:$("optD")}[s.opt]||$("optB")).checked=true;
+  (s.who==="N"?$("whoN"):$("whoR")).checked=true;
+}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+try{const st=JSON.parse(localStorage.getItem(KEY)||"null");if(st)apply(st)}catch(e){}
+
+$("form").addEventListener("input",render);
+$("form").addEventListener("change",render);
+$("reset").addEventListener("click",()=>{apply(DEFAULTS);render()});
+render();
+window.__compute=compute;window.__defaults=DEFAULTS;window.__validate=validate;
+})();
+</script>
+
+</body></html>
